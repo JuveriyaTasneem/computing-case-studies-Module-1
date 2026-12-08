@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Retail Shelf-Analytics Edge Appliance — Live Demo</title>
+<style>
+  :root{--bg:#0b0906;--panel:#17130d;--panel2:#100d09;--line:#2b2419;--text:#f6efe3;--muted:#a3947c;
+    --amber:#ffb648;--green:#3ee08a;--red:#ff5b6e;--blue:#63b8ff}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(900px 520px at 85% -10%,#3a2a12 0%,var(--bg) 62%);color:var(--text);
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:22px 20px 44px}
+  .wrap{max-width:1220px;margin:0 auto}
+  header{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+  h1{font-size:22px;margin:0;letter-spacing:-.02em}
+  .sub{color:var(--muted);font-size:13px;margin-top:4px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg button{background:none;border:0;color:var(--muted);padding:8px 13px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit}
+  .seg button.on{background:#3a2c13;color:var(--amber)}
+  .btn{background:#2c2410;border:1px solid #6b5320;color:var(--amber);font-family:inherit;font-size:12px;font-weight:700;
+    padding:9px 14px;border-radius:10px;cursor:pointer}
+  .btn:hover{background:#3b3015}
+  .btn.green{background:#12352a;border-color:#235d45;color:var(--green)}
+  .btn.green:hover{background:#184536}
+  .chip{display:flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:8px 12px;font-size:12px;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:1.5fr 1fr;gap:16px}
+  @media(max-width:980px){.grid{grid-template-columns:1fr}}
+  .col{display:flex;flex-direction:column;gap:16px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .panel h2{font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;font-weight:700}
+  .panel h2 .hint{text-transform:none;letter-spacing:0;color:#6d604b;font-weight:500;margin-left:6px}
+
+  /* shelf floor */
+  .shelves{display:flex;flex-direction:column;gap:7px}
+  .shelf{display:grid;grid-template-columns:38px 1fr 92px;gap:10px;align-items:center}
+  .sid{font-size:11.5px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+  .slots{display:grid;grid-template-columns:repeat(12,1fr);gap:3px}
+  .slots i{height:22px;border-radius:3px;background:#231d13;display:block}
+  .slots i.fill{background:linear-gradient(180deg,#d0912f,#8a5c17);box-shadow:inset 0 1px 0 #ffcf7d55}
+  .slots i.gap{background:#1a1210;border:1px dashed #63303a}
+  .st{font-size:11px;font-weight:700;color:#7f9a8c;text-align:right;font-variant-numeric:tabular-nums}
+  .st.bad{color:var(--red)}
+  .floor-note{display:flex;justify-content:space-between;margin-top:12px;font-size:11px;color:#6d604b}
+
+  /* services */
+  .pipeline{display:grid;grid-template-columns:1fr 26px 1fr 26px 1fr;gap:8px;align-items:stretch}
+  .svc{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px}
+  .svc-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .svc-name{font-size:12px;font-weight:700}
+  .ok{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:800;color:var(--green);background:#0f2a1f;
+    border:1px solid #1e5340;border-radius:999px;padding:2px 6px}
+  .ok.warn{color:var(--amber);background:#2f2410;border-color:#6b5320}
+  .svc-k{font-size:10.5px;color:#7a6c56;margin:6px 0 8px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all}
+  .svc-v{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+  .svc-s{font-size:10.5px;color:var(--muted);margin-top:2px}
+  .arrow{display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:#6b5320;
+    letter-spacing:.04em;flex-direction:column;gap:2px}
+  .arrow::before,.arrow::after{content:"";height:1px;width:100%;background:#3a2f1c}
+  @media(max-width:640px){.pipeline{grid-template-columns:1fr}.arrow{display:none}}
+
+  /* sizing */
+  .controls{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 16px}
+  @media(max-width:640px){.controls{grid-template-columns:1fr}}
+  .ctl label{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-bottom:6px;gap:6px}
+  .ctl b{color:var(--text);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:#ffb648}
+  .load{margin-top:14px}
+  .loadbar{height:9px;border-radius:99px;background:#241d12;overflow:hidden;display:flex}
+  .loadbar i{display:block;height:100%;background:linear-gradient(90deg,#3ee08a,#ffb648);transition:width .25s}
+  .loadrow{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px}
+  .warn{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:12px;line-height:1.5;border:1px solid;display:none}
+  .warn.show{display:block}
+  .warn.red{background:#2a1116;border-color:#5b2230;color:#ffb3bd}
+
+  /* log */
+  .log{height:262px;overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.3px;line-height:1.5;
+    background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+  .log div{padding:4px 2px;border-bottom:1px solid #1d1810;display:flex;gap:8px;align-items:baseline}
+  .log .t{color:#5c4f3a;flex:0 0 40px;font-variant-numeric:tabular-nums}
+  .log .tp{flex:0 0 auto;color:#c9a25c}
+  .log .pl{color:#d9cfbd;line-height:1.45}
+  .log .pl.amber{color:var(--amber)}
+  .log .pl.green{color:var(--green)}
+  .log .pl.bad{color:#ff8b9d}
+
+  /* stats */
+  .stat{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #241d14;font-size:12.5px}
+  .stat span{color:var(--muted)}
+  .stat b{font-variant-numeric:tabular-nums;text-align:right}
+  .stat b.good{color:var(--green)}
+  .stat b.hot{color:var(--amber)}
+  .note{color:#6d604b;font-size:11.5px;margin-top:11px;line-height:1.55}
+  .foot{color:#574b39;font-size:11px;margin-top:18px;line-height:1.6;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Retail Shelf-Analytics Edge Appliance</h1>
+      <div class="sub">Store cameras → camera-ingestion → local MQTT → inference → local MQTT → sync → batched cloud upload</div>
+    </div>
+    <div class="toolbar">
+      <div class="chip">Fanless x86 · <b id="tdpChip">12 W</b> TDP</div>
+      <div class="seg" id="modeSeg">
+        <button data-mode="batch" class="on">Batched sync</button>
+        <button data-mode="stream">Continuous video</button>
+      </div>
+      <button class="btn" id="windowBtn">Low-traffic window: CLOSED</button>
+      <button class="btn green" id="resetBtn">Reset store</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="col">
+      <div class="panel">
+        <h2>Shelf-gap model output <span class="hint">one appliance per store · 8 aisles shown</span></h2>
+        <div class="shelves" id="shelves"></div>
+        <div class="floor-note">
+          <span>Camera frames never leave the store — only gap events and restock confirmations are synced.</span>
+          <span id="clock">store t+00:00</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Appliance microservices <span class="hint">decoupled via the local MQTT broker</span></h2>
+        <div class="pipeline">
+          <div class="svc">
+            <div class="svc-top"><span class="svc-name">Camera-ingestion</span><span class="ok" id="ingOk">healthy</span></div>
+            <div class="svc-k">publish store/cam/{n}/frame</div>
+            <div class="svc-v" id="ingVal">12 fps</div>
+            <div class="svc-s" id="ingSub">6 cameras · local only</div>
+          </div>
+          <div class="arrow">MQTT</div>
+          <div class="svc">
+            <div class="svc-top"><span class="svc-name">Inference</span><span class="ok" id="infOk">healthy</span></div>
+            <div class="svc-k">publish store/shelf/{id}/gap</div>
+            <div class="svc-v" id="infVal">15 fps</div>
+            <div class="svc-s" id="infSub">shelf-gap model · queue 0</div>
+          </div>
+          <div class="arrow">MQTT</div>
+          <div class="svc">
+            <div class="svc-top"><span class="svc-name">Sync</span><span class="ok" id="synOk">healthy</span></div>
+            <div class="svc-k">batch → POST /v1/shelf-events</div>
+            <div class="svc-v" id="synVal">0 ev</div>
+            <div class="svc-s" id="synSub">waiting for window</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Appliance sizing — TDP vs throughput</h2>
+        <div class="controls">
+          <div class="ctl"><label>Appliance TDP <b id="tdpV">12 W</b></label><input id="tdp" type="range" min="6" max="30" value="12" step="1"></div>
+          <div class="ctl"><label>Store cameras <b id="camV">6</b></label><input id="cam" type="range" min="2" max="10" value="6" step="1"></div>
+          <div class="ctl"><label>Frames / camera <b id="fpsV">2 fps</b></label><input id="fps" type="range" min="1" max="4" value="2" step="1"></div>
+        </div>
+        <div class="load">
+          <div class="loadbar"><i id="loadFill" style="width:60%"></i></div>
+          <div class="loadrow"><span id="demandTxt">demand 12 fps</span><span id="capTxt">capacity 15 fps</span></div>
+        </div>
+        <div class="warn red" id="warn">Demand exceeds the appliance's inference throughput. Frames queue locally and detection latency climbs — raise TDP, or lower camera frame rate. This is the sizing trade-off the case study calls out.</div>
+        <div class="note">Sizing follows the report: pick hardware by thermal design power and sustained inference throughput, not peak compute. There is no server room and no active cooling in these stores.</div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="panel">
+        <h2>Local MQTT bus</h2>
+        <div class="log" id="log"></div>
+      </div>
+      <div class="panel">
+        <h2>Store &amp; fleet outcomes</h2>
+        <div class="stat"><span>Out-of-stock events</span><b id="sEvents">0</b></div>
+        <div class="stat"><span>Restock response</span><b id="sResp" class="hot">—</b></div>
+        <div class="stat"><span>Baseline (manual walk)</span><b>≈ 6 h</b></div>
+        <div class="stat"><span>Inference latency</span><b id="sLat">180 ms</b></div>
+        <div class="stat"><span>Frames dropped</span><b id="sDrop">0</b></div>
+        <div class="stat"><span>WAN egress (projected)</span><b id="sWan" class="good">—</b></div>
+        <div class="stat"><span>Cloud visibility lag</span><b id="sLag">0 min</b></div>
+        <div class="note">One appliance SKU across 3,000+ stores, updated per service rather than per box. Uploads run in low-traffic hours so thousands of cameras never stream to the cloud.</div>
+      </div>
+    </div>
+  </div>
+  <div class="foot">Simulation of the architecture in Module 1 — Retail Shelf-Analytics Edge Appliance (Juveriya Tasneem, 1NC23CI024). No camera or model is actually running; stock, frames and responses are simulated.</div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const shelvesEl = $('#shelves'), logEl = $('#log');
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+const S = {
+  minute: 0, tdp: 12, cameras: 6, camFps: 2, mode: 'batch', open: false,
+  queue: 0, dropped: 0, events: 0, restocks: [], pending: 0, cloudLag: 0
+};
+const CAP = { A1: 24, A2: 24, A3: 20, B1: 24, B2: 20, B3: 24, C1: 24, C2: 20 };
+const shelves = Object.keys(CAP).map(id => ({
+  id, cap: CAP[id], units: Math.round(CAP[id] * rnd(0.5, 0.95)), gapSince: null
+}));
+let jobs = [];
+
+const capFps = () => S.tdp * 1.25;
+const demFps = () => S.cameras * S.camFps;
+const overloaded = () => demFps() > capFps();
+
+function clock() {
+  const h = String(Math.floor(S.minute / 60)).padStart(2, '0');
+  const m = String(S.minute % 60).padStart(2, '0');
+  return 't+' + h + ':' + m;
+}
+
+function log(topic, payload, cls) {
+  const row = document.createElement('div');
+  row.innerHTML = '<span class="t">' + clock() + '</span><span class="tp">' + topic +
+    '</span><span class="pl ' + (cls || '') + '">' + payload + '</span>';
+  logEl.insertBefore(row, logEl.firstChild);
+  while (logEl.children.length > 90) logEl.removeChild(logEl.lastChild);
+}
+
+function renderShelves() {
+  shelvesEl.innerHTML = shelves.map(s => {
+    const slots = 12;
+    const filled = Math.max(0, Math.round((s.units / s.cap) * slots));
+    const gap = s.gapSince !== null;
+    let cells = '';
+    for (let i = 0; i < slots; i++) cells += '<i class="' + (i < filled ? 'fill' : 'gap') + '"></i>';
+    return '<div class="shelf"><div class="sid">' + s.id + '</div><div class="slots">' + cells +
+      '</div><div class="st ' + (gap ? 'bad' : '') + '">' + (gap ? 'GAP · OOS' : s.units + ' units') + '</div></div>';
+  }).join('');
+}
+
+function renderStats() {
+  const d = demFps(), c = capFps();
+  const lat = Math.round(180 + (S.queue / Math.max(1, c * 60)) * 1000);
+  $('#sEvents').textContent = S.events;
+  $('#sResp').textContent = S.restocks.length
+    ? Math.round(S.restocks.reduce((a, b) => a + b, 0) / S.restocks.length) + ' min' : '—';
+  $('#sLat').textContent = lat + ' ms';
+  $('#sDrop').textContent = S.dropped;
+  $('#sLag').textContent = S.mode === 'stream' ? '0 min (live video)' : S.cloudLag + ' min';
+  const wan = S.mode === 'stream'
+    ? (S.cameras * S.camFps * 90 * 86400 / 1048576).toFixed(0) + ' GB / day'
+    : (S.events * 1.4 / 1024).toFixed(2) + ' MB / day';
+  $('#sWan').textContent = wan;
+
+  $('#ingVal').textContent = d + ' fps';
+  $('#ingSub').textContent = S.cameras + ' cameras · local only';
+  $('#infVal').textContent = c.toFixed(1) + ' fps';
+  $('#infSub').textContent = 'shelf-gap model · queue ' + S.queue + ' frames';
+  $('#synVal').textContent = S.pending + ' ev';
+  $('#synSub').textContent = S.mode === 'stream'
+    ? 'streaming every frame to cloud'
+    : (S.open ? 'window open · flushing batch' : 'waiting for low-traffic window');
+
+  $('#ingOk').textContent = 'healthy';
+  $('#ingOk').className = 'ok';
+  $('#infOk').textContent = overloaded() ? 'overloaded' : 'healthy';
+  $('#infOk').className = 'ok' + (overloaded() ? ' warn' : '');
+  $('#synOk').textContent = S.mode === 'stream' ? 'streaming' : (S.open ? 'syncing' : 'holding');
+  $('#synOk').className = 'ok' + (S.mode === 'stream' ? ' warn' : '');
+
+  const load = Math.min(100, (d / c) * 100);
+  $('#loadFill').style.width = load + '%';
+  $('#loadFill').style.background = load > 100
+    ? 'linear-gradient(90deg,#ffb648,#ff5b6e)' : 'linear-gradient(90deg,#3ee08a,#ffb648)';
+  $('#demandTxt').textContent = 'demand ' + d + ' fps';
+  $('#capTxt').textContent = 'capacity ' + c.toFixed(1) + ' fps';
+  $('#warn').classList.toggle('show', overloaded());
+  $('#clock').textContent = 'store ' + clock();
+}
+
+function render() { renderShelves(); renderStats(); }
+
+function tick() {
+  S.minute++;
+
+  const d = demFps() * 60, c = capFps() * 60;
+  if (d > c) {
+    S.queue += Math.round(d - c);
+    S.dropped += Math.round((d - c) * 0.06);
+  } else {
+    const drained = Math.round(c - d);
+    S.queue = Math.max(0, S.queue - drained);
+  }
+
+  if (S.minute % 2 === 0) {
+    const s = pick(shelves);
+    if (s.units > 0) s.units = Math.max(0, s.units - Math.round(rnd(1, 4)));
+  }
+
+  shelves.forEach(s => {
+    if (s.gapSince === null && s.units <= Math.round(s.cap * 0.25)) {
+      s.gapSince = S.minute;
+      S.events++;
+      if (S.mode === 'batch') S.pending++;
+      const lat = Math.round(180 + (S.queue / Math.max(1, capFps() * 60)) * 1000);
+      log('store/shelf/' + s.id + '/gap',
+        'gap detected · ' + (s.cap - s.units) + ' missing · infer ' + lat + ' ms',
+        overloaded() ? 'bad' : 'amber');
+      jobs.push({ shelf: s, due: S.minute + Math.round(rnd(32, 44)) });
+    }
+  });
+
+  const done = [];
+  jobs = jobs.filter(j => {
+    if (S.minute >= j.due) { done.push(j); return false; }
+    return true;
+  });
+  done.forEach(j => {
+    const s = j.shelf;
+    const resp = S.minute - s.gapSince;
+    s.units = s.cap;
+    s.gapSince = null;
+    S.restocks.push(resp);
+    if (S.mode === 'batch') S.pending++;
+    log('store/ops/' + s.id + '/restocked', 'shelf refilled · response ' + resp + ' min', 'green');
+  });
+
+  if (S.mode === 'batch') {
+    if (S.open && S.pending > 0) {
+      log('store/sync/batch',
+        'POST /v1/shelf-events · ' + S.pending + ' events · ' + (S.pending * 1.4).toFixed(1) + ' KB · 200 OK',
+        'green');
+      S.pending = 0;
+      S.cloudLag = 0;
+    } else {
+      S.cloudLag = S.pending > 0 ? Math.min(999, S.cloudLag + 1) : 0;
+    }
+  } else {
+    S.cloudLag = 0;
+    if (S.minute % 9 === 0) {
+      log('cloud/ingest/video',
+        'streaming ' + (S.cameras * S.camFps * 90 / 1024).toFixed(1) + ' MB/s of raw frames',
+        'bad');
+    }
+  }
+
+  render();
+}
+
+function reset() {
+  S.minute = 0; S.queue = 0; S.dropped = 0; S.events = 0; S.restocks = [];
+  S.pending = 0; S.cloudLag = 0;
+  jobs = [];
+  shelves.forEach((s, i) => {
+    s.units = Math.round(s.cap * rnd(0.55, 0.9));
+    s.gapSince = null;
+  });
+  logEl.innerHTML = '';
+  log('store/appliance/boot', 'camera-ingestion, inference and sync services up · local MQTT connected', 'green');
+  render();
+}
+
+$('#modeSeg').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  S.mode = b.dataset.mode;
+  [...$('#modeSeg').children].forEach(x => x.classList.toggle('on', x === b));
+  if (S.mode === 'stream') {
+    S.pending = 0;
+    log('store/sync/mode', 'continuous cloud video pipeline enabled — every frame leaves the store', 'bad');
+  } else {
+    log('store/sync/mode', 'batched sync enabled — events queue for the low-traffic window', 'green');
+  }
+  render();
+});
+
+$('#windowBtn').addEventListener('click', () => {
+  S.open = !S.open;
+  $('#windowBtn').textContent = 'Low-traffic window: ' + (S.open ? 'OPEN' : 'CLOSED');
+  $('#windowBtn').classList.toggle('green', S.open);
+  log('store/sync/window', S.open ? 'low-traffic window open · flushing batches' : 'window closed · holding batches', 'amber');
+  renderStats();
+});
+
+$('#tdp').addEventListener('input', e => {
+  S.tdp = +e.target.value;
+  $('#tdpV').textContent = S.tdp + ' W';
+  $('#tdpChip').textContent = S.tdp + ' W';
+  renderStats();
+});
+$('#cam').addEventListener('input', e => {
+  S.cameras = +e.target.value;
+  $('#camV').textContent = S.cameras;
+  renderStats();
+});
+$('#fps').addEventListener('input', e => {
+  S.camFps = +e.target.value;
+  $('#fpsV').textContent = S.camFps + ' fps';
+  renderStats();
+});
+$('#resetBtn').addEventListener('click', reset);
+
+log('store/appliance/boot', 'camera-ingestion, inference and sync services up · local MQTT connected', 'green');
+render();
+setInterval(tick, 620);
+</script>
+</body>
+</html>
